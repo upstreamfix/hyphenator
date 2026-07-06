@@ -32,8 +32,7 @@ class Pattern extends Object with Comparable<Pattern> {
     );
   }
 
-  Pattern(this._pattern)
-      : _levels = const [];
+  Pattern(this._pattern) : _levels = const [];
 
   final String _pattern;
   final List<int?> _levels;

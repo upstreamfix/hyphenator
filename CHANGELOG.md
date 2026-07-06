@@ -1,6 +1,7 @@
 ## 0.1.5
 
 - Added Ukrainian support
+- Fixed hyphenation of hard-hyphenated compound words (e.g. "Familien-Rezepte") passed to `hyphenateWord`/`hyphenateWordToList`: each sub-word is now hyphenated independently around the hard hyphen, instead of treating the whole compound as one token
 
 ## 0.1.4
 

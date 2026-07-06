@@ -26,9 +26,12 @@ void main() async {
       hyphenateSymbol: '_',
     );
 
-    expect(hyphenator.hyphenateWordToList('subdivision'), <String>['sub', 'di', 'vi', 'sion']);
-    expect(hyphenator.hyphenateWordToList('creative'), <String>['cre', 'ative']);
-    expect(hyphenator.hyphenateWordToList('disciplines'), <String>['dis', 'ci', 'plines']);
+    expect(hyphenator.hyphenateWordToList('subdivision'),
+        <String>['sub', 'di', 'vi', 'sion']);
+    expect(
+        hyphenator.hyphenateWordToList('creative'), <String>['cre', 'ative']);
+    expect(hyphenator.hyphenateWordToList('disciplines'),
+        <String>['dis', 'ci', 'plines']);
   });
 
   test('hyphenate word to list, punctuation', () async {
@@ -37,9 +40,12 @@ void main() async {
       hyphenateSymbol: '_',
     );
 
-    expect(hyphenator.hyphenateWordToList('"subdivision"'), <String>['"sub', 'di', 'vi', 'sion"']);
-    expect(hyphenator.hyphenateWordToList('creative...'), <String>['cre', 'ative...']);
-    expect(hyphenator.hyphenateWordToList('disciplines,'), <String>['dis', 'ci', 'plines,']);
+    expect(hyphenator.hyphenateWordToList('"subdivision"'),
+        <String>['"sub', 'di', 'vi', 'sion"']);
+    expect(hyphenator.hyphenateWordToList('creative...'),
+        <String>['cre', 'ative...']);
+    expect(hyphenator.hyphenateWordToList('disciplines,'),
+        <String>['dis', 'ci', 'plines,']);
   });
 
   test('exceptions', () async {
@@ -147,5 +153,86 @@ In micro:
  max: $max
  avr: ${avg.toStringAsFixed(2)}
 ''');
+  });
+
+  test('hard hyphen compound word', () async {
+    final hyphenator = Hyphenator(
+      resource: resource,
+      hyphenateSymbol: '_',
+    );
+
+    expect(hyphenator.hyphenateWordToList('subdivision-creative'),
+        <String>['sub', 'di', 'vi', 'sion-', 'cre', 'ative']);
+    expect(hyphenator.hyphenate('subdivision-creative'),
+        'sub_di_vi_sion-cre_ative');
+  });
+
+  test('hard hyphen compound word, short sub-word', () async {
+    final hyphenator = Hyphenator(
+      resource: resource,
+      hyphenateSymbol: '_',
+    );
+
+    expect(hyphenator.hyphenateWordToList('a-creative'),
+        <String>['a-', 'cre', 'ative']);
+  });
+
+  test('hard hyphen compound word, three parts', () async {
+    final hyphenator = Hyphenator(
+      resource: resource,
+      hyphenateSymbol: '_',
+    );
+
+    expect(hyphenator.hyphenate('subdivision-creative-disciplines'),
+        'sub_di_vi_sion-cre_ative-dis_ci_plines');
+  });
+
+  test('hard hyphen compound word, leading/trailing/double hyphen', () async {
+    final hyphenator = Hyphenator(
+      resource: resource,
+      hyphenateSymbol: '_',
+    );
+
+    expect(hyphenator.hyphenate('-creative'), '-cre_ative');
+    expect(hyphenator.hyphenate('creative-'), 'cre_ative-');
+    expect(hyphenator.hyphenate('a--b'), 'a--b');
+  });
+
+  test('hard hyphen compound word (German, image words)', () async {
+    final germanResource =
+        await DefaultResourceLoader.load(DefaultResourceLoaderLanguage.de1996);
+    final hyphenator = Hyphenator(
+      resource: germanResource,
+      hyphenateSymbol: '_',
+    );
+
+    final familien = hyphenator.hyphenateWordToList('Familien');
+    final rezepte = hyphenator.hyphenateWordToList('Rezepte');
+    final protein = hyphenator.hyphenateWordToList('Protein');
+    final power = hyphenator.hyphenateWordToList('Power');
+    final salat = hyphenator.hyphenateWordToList('Salat');
+
+    expect(
+      hyphenator.hyphenateWordToList('Familien-Rezepte'),
+      <String>[
+        ...familien.sublist(0, familien.length - 1),
+        '${familien.last}-',
+        ...rezepte,
+      ],
+    );
+
+    expect(
+      hyphenator.hyphenateWordToList('Protein-Power-Salat'),
+      <String>[
+        ...protein.sublist(0, protein.length - 1),
+        '${protein.last}-',
+        ...power.sublist(0, power.length - 1),
+        '${power.last}-',
+        ...salat,
+      ],
+    );
+
+    expect(hyphenator.hyphenate('Familien-Rezepte'),
+        '${familien.join('_')}-${rezepte.join('_')}');
   });
 }

@@ -1,4 +1,3 @@
-
 import 'extensions.dart';
 import 'hyphenator_resource_loader.dart';
 import 'pattern.dart';
@@ -40,7 +39,7 @@ class Hyphenator {
               (pattern) => Pattern.from(pattern),
             )
             .toList()
-              ..sort() {
+          ..sort() {
     _exceptions.addEntries(
       resource.exceptionsStrings.map(
         (exception) => MapEntry(
@@ -81,39 +80,60 @@ class Hyphenator {
   }
 
   String hyphenateWord(String inputWord) {
-    if (_isNotNeedHyphenate(inputWord)) return inputWord;
-
-    final word = inputWord.toLowerCase();
-
-    List<int>? hyphenationMask;
-
-    if (_exceptions.containsKey(word))
-      hyphenationMask = _exceptions[word];
-    else {
-      final levels = _generateLevelsForWord(word);
-      hyphenationMask = _hyphenatedMaskFromLevels(levels);
-      _correctHyphenationMask(hyphenationMask);
+    if (inputWord.contains(_exceptionDelimiter)) {
+      return inputWord
+          .split(_exceptionDelimiter)
+          .map(_hyphenateSingleWord)
+          .join(_exceptionDelimiter);
     }
 
-    return _hyphenateByMask(inputWord, hyphenationMask);
+    return _hyphenateSingleWord(inputWord);
   }
 
   List<String> hyphenateWordToList(String inputWord) {
-    if (_isNotNeedHyphenate(inputWord)) return <String>[inputWord];
+    if (inputWord.contains(_exceptionDelimiter)) {
+      final parts = inputWord.split(_exceptionDelimiter);
+      final result = <String>[];
 
-    final word = inputWord.toLowerCase();
+      for (int i = 0; i < parts.length; i++) {
+        final syllables = _hyphenateSingleWordToList(parts[i]);
 
-    List<int>? hyphenationMask;
+        if (i < parts.length - 1) {
+          syllables[syllables.length - 1] =
+              '${syllables.last}$_exceptionDelimiter';
+        }
 
-    if (_exceptions.containsKey(word))
-      hyphenationMask = _exceptions[word];
-    else {
-      final levels = _generateLevelsForWord(word);
-      hyphenationMask = _hyphenatedMaskFromLevels(levels);
-      _correctHyphenationMask(hyphenationMask);
+        result.addAll(syllables);
+      }
+
+      return result;
     }
 
-    return _hyphenateByMaskToList(inputWord, hyphenationMask);
+    return _hyphenateSingleWordToList(inputWord);
+  }
+
+  String _hyphenateSingleWord(String inputWord) {
+    if (_isNotNeedHyphenate(inputWord)) return inputWord;
+
+    return _hyphenateByMask(inputWord, _maskForSingleWord(inputWord));
+  }
+
+  List<String> _hyphenateSingleWordToList(String inputWord) {
+    if (_isNotNeedHyphenate(inputWord)) return <String>[inputWord];
+
+    return _hyphenateByMaskToList(inputWord, _maskForSingleWord(inputWord));
+  }
+
+  List<int> _maskForSingleWord(String inputWord) {
+    final word = inputWord.toLowerCase();
+
+    if (_exceptions.containsKey(word)) return _exceptions[word]!;
+
+    final levels = _generateLevelsForWord(word);
+    final hyphenationMask = _hyphenatedMaskFromLevels(levels);
+    _correctHyphenationMask(hyphenationMask);
+
+    return hyphenationMask;
   }
 
   List<int> _generateLevelsForWord(String word) {
